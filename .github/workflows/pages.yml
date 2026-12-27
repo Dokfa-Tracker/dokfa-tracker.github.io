@@ -1,0 +1,61 @@
+name: Filtered Pages
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: filtered-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.repository == 'Dokfa-Tracker/dokfa-tracker.github.io' && github.event.repository.private == false &&
+      vars.APPROVED_RELEASE_SHA == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify reviewed inventory
+        run: |
+          set -euo pipefail
+          test -d runtime && test ! -L runtime
+          test -z "$(find runtime ! -type d ! -type f -print -quit)"
+          test -z "$(find runtime -type f -links +1 -print -quit)"
+          test "$(wc -l <runtime.sha256)" = 29
+          test "$(sha256sum runtime.sha256 | cut -d' ' -f1)" = "$(jq -r .manifest_sha256 provenance.json)"
+          cd runtime
+          LC_ALL=C find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u ../runtime.sha256 -
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: runtime
+          retention-days: 1
+          include-hidden-files: false
+  deploy:
+    needs: build
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.repository == 'Dokfa-Tracker/dokfa-tracker.github.io' && github.event.repository.private == false &&
+      vars.APPROVED_RELEASE_SHA == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Refuse stale builds
+        run: |
+          set -eu
+          tip="$(git ls-remote --exit-code https://github.com/Dokfa-Tracker/dokfa-tracker.github.io.git refs/heads/main | cut -f1)"
+          test "$tip" = "$GITHUB_SHA"
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          timeout: 480000
