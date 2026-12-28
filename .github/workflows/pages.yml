@@ -26,8 +26,11 @@ jobs:
           test -d runtime && test ! -L runtime
           test -z "$(find runtime ! -type d ! -type f -print -quit)"
           test -z "$(find runtime -type f -links +1 -print -quit)"
-          test "$(wc -l <runtime.sha256)" = 29
+          test "$(wc -l <runtime.sha256)" = 33
           test "$(sha256sum runtime.sha256 | cut -d' ' -f1)" = "$(jq -r .manifest_sha256 provenance.json)"
+          test "$(sha256sum runtime.sha256 | cut -d' ' -f1)" = "cecfee957a8439faca88ecfc17195d5e1d9871e4b34ff244f7b0b41c1378cb8e"
+          test "$(sha256sum .github/workflows/pages.yml | cut -d' ' -f1)" = "$(jq -r .workflow_sha256 provenance.json)"
+          jq -e '.source == "DokfaCoding/Last-War-Progress-Tracker" and .commit == "b74f0f39331f71e795e29f453254f892e6c89e68" and .origin == "https://dokfa-tracker.github.io" and .signup == false' provenance.json >/dev/null
           cd runtime
           LC_ALL=C find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u ../runtime.sha256 -
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

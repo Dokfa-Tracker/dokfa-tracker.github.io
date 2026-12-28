@@ -1,3 +1,4 @@
+if(self===top){
 /* Local-only installation and storage controls. No player data is sent anywhere. */
 (function () {
   "use strict";
@@ -83,3 +84,5 @@ if(location.origin!=="https://dokfa-tracker.github.io" || self!==top) throw Erro
   start();
   checkStorage();
 })();
+
+}
