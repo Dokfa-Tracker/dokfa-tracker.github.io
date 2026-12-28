@@ -1,4 +1,4 @@
-import {ProfileSync,checkPayload} from './engine.mjs?v=accounts1';
+import {ProfileSync,checkPayload} from './engine.mjs?v=accounts2';
 const $=id=>document.getElementById(id);
 if(self!==top || location.origin!=='https://dokfa-tracker.github.io' ||
  !['/profiles/','/profiles/index.html'].includes(location.pathname) ||
@@ -268,7 +268,59 @@ async function request(path,method='GET',body,bearer='',signal){
   }
   return data;
 }
-const auth=(path,body,bearer)=>request('auth/v1/'+path,'POST',body,bearer);
+const siteKey="";
+const guardCopy={"fr": ["Vérification Cloudflare en cours", "Vérification interrompue, expirée ou indisponible. Vérifie ta connexion et réessaie.", "Annuler"], "en": ["Cloudflare verification in progress", "Verification cancelled, expired or unavailable. Check your connection and retry.", "Cancel"], "es": ["Verificación de Cloudflare en curso", "Verificación cancelada, caducada o no disponible. Comprueba tu conexión e inténtalo de nuevo.", "Cancelar"], "pt-BR": ["Verificação da Cloudflare em andamento", "Verificação cancelada, expirada ou indisponível. Confira a conexão e tente novamente.", "Cancelar"], "it": ["Verifica Cloudflare in corso", "Verifica annullata, scaduta o non disponibile. Controlla la connessione e riprova.", "Annulla"], "de": ["Cloudflare-Prüfung läuft", "Prüfung abgebrochen, abgelaufen oder nicht verfügbar. Verbindung prüfen und erneut versuchen.", "Abbrechen"]};
+const checkWords=()=>guardCopy[$('locale').value]||guardCopy.fr;
+function verifyHuman(){
+  return new Promise((resolve,reject)=>{
+    let closed=false,widget,script;
+    const box=$('anti'),cancel=$('stopCheck'),previous=document.activeElement;
+    const done=value=>{
+      if(closed)return;
+      closed=true;
+      clearTimeout(timer);
+      window.removeEventListener('offline',fail);
+      cancel.onclick=null;
+      try{if(widget!==undefined)window.turnstile.remove(widget)}catch{}
+      $('challenge').replaceChildren();box.hidden=true;
+      previous?.focus();
+      if(navigator.onLine && typeof value==='string' && value && value.length<=2048)resolve(value);
+      else reject(Error('challenge'));
+    };
+    const fail=()=>{done(null);return true};
+    const timer=setTimeout(fail,120000);
+    const render=()=>{
+      if(closed)return;
+      try{
+        window.turnstile.ready(()=>{
+          if(closed)return;
+          try{
+            widget=window.turnstile.render('#challenge',{sitekey:siteKey,size:'compact',language:$('locale').value,
+              callback:done,'expired-callback':fail,'timeout-callback':fail,'error-callback':fail,
+              'response-field':false,retry:'never'});
+          }catch{fail()}
+        });
+      }catch{fail()}
+    };
+    $('antiText').textContent=checkWords()[0];cancel.textContent=checkWords()[2];
+    box.hidden=false;cancel.onclick=fail;cancel.focus();
+    window.addEventListener('offline',fail,{once:true});
+    if(!navigator.onLine)return fail();
+    if(window.turnstile)return render();
+    script=document.createElement('script');
+    script.referrerPolicy='no-referrer';
+    script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.onerror=()=>{script.remove();fail()};script.onload=render;
+    document.head.append(script);
+  });
+}
+async function auth(path,body,bearer){
+  if(siteKey && ['signup','recover','token?grant_type=password'].includes(path)){
+    const answer=await verifyHuman();
+    body={...body,gotrue_meta_security:{captcha_token:answer}};
+  }
+  return request('auth/v1/'+path,'POST',body,bearer);
+}
 function adapter(access,expectedOwner){
   const table='rest/v1/'+(pages?'lwpt_player_progress':'sample_progress')+'?select=user_id,revision::text,payload';
   const one=rows=>{
@@ -562,6 +614,7 @@ const messages={
 const publicCopy={"fr": ["Compte facultatif. Utilise Google ou ton adresse e-mail et ton mot de passe.", "Code à 8 chiffres", "Saisis les 8 chiffres reçus par e-mail.", "Trop de demandes. Patiente avant de réessayer.", "Choisis un mot de passe de 8 caractères minimum.", "Connexion impossible. Vérifie tes informations et réessaie.", "Adresse confirmée. Connecte-toi avec ton mot de passe."], "en": ["Accounts are optional. Use Google or your email and password.", "8-digit code", "Enter the 8 digits sent by email.", "Too many requests. Wait before trying again.", "Choose a password with at least 8 characters.", "Could not sign in. Check your details and try again.", "Email confirmed. Sign in with your password."], "es": ["La cuenta es opcional. Usa Google o tu correo y contraseña.", "Código de 8 dígitos", "Introduce los 8 dígitos recibidos por correo.", "Demasiadas solicitudes. Espera antes de volver a intentarlo.", "Elige una contraseña de al menos 8 caracteres.", "No se pudo iniciar sesión. Comprueba tus datos e inténtalo de nuevo.", "Correo confirmado. Inicia sesión con tu contraseña."], "pt-BR": ["A conta é opcional. Use o Google ou seu e-mail e senha.", "Código de 8 dígitos", "Digite os 8 dígitos recebidos por e-mail.", "Muitas solicitações. Aguarde antes de tentar novamente.", "Escolha uma senha com pelo menos 8 caracteres.", "Não foi possível entrar. Confira seus dados e tente novamente.", "E-mail confirmado. Entre com sua senha."], "it": ["L’account è facoltativo. Usa Google oppure e-mail e password.", "Codice di 8 cifre", "Inserisci le 8 cifre ricevute via e-mail.", "Troppe richieste. Attendi prima di riprovare.", "Scegli una password di almeno 8 caratteri.", "Accesso non riuscito. Controlla i dati e riprova.", "E-mail confermata. Accedi con la password."], "de": ["Ein Konto ist freiwillig. Nutze Google oder deine E-Mail-Adresse und dein Passwort.", "8-stelliger Code", "Gib die 8 Ziffern aus der E-Mail ein.", "Zu viele Anfragen. Warte vor dem nächsten Versuch.", "Wähle ein Passwort mit mindestens 8 Zeichen.", "Anmeldung fehlgeschlagen. Prüfe deine Angaben und versuche es erneut.", "E-Mail-Adresse bestätigt. Melde dich mit deinem Passwort an."]};
 let words,msg;
 function translate(){
+  if(!$('anti').hidden){$('antiText').textContent=checkWords()[0];$('stopCheck').textContent=checkWords()[2]}
   const previous=msg;
   msg=messages[$('locale').value];
   if(previous){
@@ -740,7 +793,8 @@ async function run(action){
     return action();
   })}
   catch(e){
-    if(['rate','short','invalid'].includes(e.message))
+    if(e.message==='challenge')$('status').textContent=checkWords()[1];
+    else if(['rate','short','invalid'].includes(e.message))
       $('status').textContent=publicCopy[$('locale').value][{rate:3,short:4,invalid:5}[e.message]];
     else if(e.message==='otp')$('status').textContent=words[11];
     else if(e.code==='UNAUTHORIZED'||e.message==='locked'||e.message==='identity-changed'){

@@ -6,5 +6,5 @@ if (self===top && location.origin==='https://dokfa-tracker.github.io' &&
     api:'https://rkxitpawkrvswktkcmgo.supabase.co/',key:'sb_publishable_7hcTTYiSPHjftred4TFyRw_N0yW80Pa'
   })});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'}).catch(()=>{});
-  import('./app.mjs?v=accounts1');
+  import('./app.mjs?v=accounts2');
 }
