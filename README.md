@@ -12,4 +12,4 @@ Dépôt de diffusion uniquement. [Source unique](https://github.com/DokfaCoding/
 
 La racine reste en mode invité. Inscriptions fermées. Le serveur réserve les sauvegardes en ligne au pilote propriétaire. Aucun transfert automatique.
 
-Client propriétaire Turnstile. Notice à valider avant publication. Inscriptions fermées.
+Client propriétaire Turnstile. Notice disponible sur /privacy.html. Inscriptions fermées.
