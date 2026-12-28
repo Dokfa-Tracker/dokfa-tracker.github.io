@@ -1,15 +1,15 @@
-import {ProfileSync,checkPayload} from './engine.mjs?v=accounts2';
+import {ProfileSync,checkPayload} from './engine.mjs?v=accounts3';
 const $=id=>document.getElementById(id);
 if(self!==top || location.origin!=='https://dokfa-tracker.github.io' ||
  !['/profiles/','/profiles/index.html'].includes(location.pathname) ||
- !window.trackerProfiles?.standard || window.trackerProfiles.signup!==true || !window.trackerProfiles.key)throw Error('Accounts disabled');
+ !window.trackerProfiles?.ownerPilot || window.trackerProfiles.signup!==false || !window.trackerProfiles.key)throw Error('Accounts disabled');
 const {api,base,pages,signup,google}=window.trackerProfiles;
 // Scope the panel itself. This cannot isolate storage from sibling Pages apps.
 if(pages){
   window.opener=null;
   const policy=document.createElement('meta');
   policy.httpEquiv='Content-Security-Policy';
-  policy.content="default-src 'none'; script-src "+location.origin+base+"profiles/; frame-src "+location.origin+base+"index.html; connect-src "+api+"; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'";
+  policy.content="default-src 'none'; script-src "+location.origin+base+"profiles/ https://challenges.cloudflare.com; frame-src "+location.origin+base+"index.html https://challenges.cloudflare.com; connect-src "+api+"; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'";
   document.head.append(policy);
 }
 const ns=pages?'lwpt.pages.':'lab.';
@@ -259,6 +259,7 @@ async function request(path,method='GET',body,bearer='',signal){
     body:JSON.stringify(body),signal:signal||AbortSignal.timeout(12000)});
   const raw=await response.text(),data=raw?JSON.parse(raw):null;
   if(!response.ok){
+    if(data?.error_code==='captcha_failed'||data?.code==='captcha_failed')throw Error('challenge');
     if(response.status===429)throw Error('rate');
     if(path==='auth/v1/token?grant_type=password')throw Error('invalid');
     if(path==='auth/v1/verify' && [400,401,403,422].includes(response.status))throw Error('otp');
@@ -268,7 +269,7 @@ async function request(path,method='GET',body,bearer='',signal){
   }
   return data;
 }
-const siteKey="";
+const siteKey="0x4AAAAAAHFnRtB1lXZWWl5t";
 const guardCopy={"fr": ["Vérification Cloudflare en cours", "Vérification interrompue, expirée ou indisponible. Vérifie ta connexion et réessaie.", "Annuler"], "en": ["Cloudflare verification in progress", "Verification cancelled, expired or unavailable. Check your connection and retry.", "Cancel"], "es": ["Verificación de Cloudflare en curso", "Verificación cancelada, caducada o no disponible. Comprueba tu conexión e inténtalo de nuevo.", "Cancelar"], "pt-BR": ["Verificação da Cloudflare em andamento", "Verificação cancelada, expirada ou indisponível. Confira a conexão e tente novamente.", "Cancelar"], "it": ["Verifica Cloudflare in corso", "Verifica annullata, scaduta o non disponibile. Controlla la connessione e riprova.", "Annulla"], "de": ["Cloudflare-Prüfung läuft", "Prüfung abgebrochen, abgelaufen oder nicht verfügbar. Verbindung prüfen und erneut versuchen.", "Abbrechen"]};
 const checkWords=()=>guardCopy[$('locale').value]||guardCopy.fr;
 function verifyHuman(){
@@ -671,7 +672,7 @@ async function emailFlow(action){
   const password=$('password').value;
   $('password').value='';
   if(!address||!$('email').checkValidity()||(!pages&&!/^[a-z0-9.-]+@example\.com$/i.test(address)))throw Error();
-  if(!['login','signup','resume','recover','resumeRecovery'].includes(action))throw Error();
+  if(!['login','recover','resumeRecovery'].includes(action))throw Error();
   if(action==='signup' && [...password].length<8)throw Error('short');
   if(action==='login' && !password)throw Error('invalid');
   if(action==='login'){
@@ -710,7 +711,7 @@ $('code').addEventListener('paste',event=>{
   }
 });
 async function verify(){
-  if(!['signup','recovery'].includes(pending))throw Error();
+  if(pending!=='recovery')throw Error();
   const recovery=pending==='recovery';
   const code=$('code').value,password=$('newPassword').value;
   $('code').value=$('newPassword').value='';
