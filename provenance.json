@@ -1,13 +1,15 @@
 {
   "source": "DokfaCoding/Last-War-Progress-Tracker",
-  "commit": "b74f0f39331f71e795e29f453254f892e6c89e68",
+  "commit": "b6227a4c7c5a01ddbbab5ce45d694e358adb7031",
   "origin": "https://dokfa-tracker.github.io",
   "repository": "Dokfa-Tracker/dokfa-tracker.github.io",
-  "cache": "78bfeb48102cf8191656",
-  "manifest_sha256": "cecfee957a8439faca88ecfc17195d5e1d9871e4b34ff244f7b0b41c1378cb8e",
+  "cache": "e7b5bd54cde64a748f8b",
+  "manifest_sha256": "9d2c2ce45a08c37a38eed854502abeff9e7854b2334edf77ca86727607c52070",
   "accounts": "owner-pilot",
   "signup": false,
   "google": true,
-  "workflow_sha256": "e6c658731a5fb2a2c32b79aa8edc12b94905ddd33b4d7d66a107cff85673f554",
-  "rollback": "5c4a46a947de37e265bfd0e6cd19a0c06f8a9d4d"
+  "workflow_sha256": "446edb182d4d606c1578a1011a0146b624dd5a9d7e5f8306e1b76177fe81e829",
+  "rollback": "409c72f89064d4400621cb9a514c78357361a461",
+  "captcha": "turnstile",
+  "sitekey": "0x4AAAAAAHFnRtB1lXZWWl5t"
 }

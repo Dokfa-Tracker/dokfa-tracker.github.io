@@ -11,3 +11,5 @@ Dépôt de diffusion uniquement. [Source unique](https://github.com/DokfaCoding/
 5. Pour revenir, rouvrir l’ancien site. Pour restaurer la destination, exporter son état courant puis importer sa sauvegarde précédente. Les copies évoluent séparément. Ne rien désinstaller ni effacer.
 
 La racine reste en mode invité. Inscriptions fermées. Le serveur réserve les sauvegardes en ligne au pilote propriétaire. Aucun transfert automatique.
+
+Client propriétaire Turnstile. Notice disponible sur /privacy.html. Inscriptions fermées.

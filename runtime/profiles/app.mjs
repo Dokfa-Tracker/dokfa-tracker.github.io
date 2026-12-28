@@ -1,4 +1,4 @@
-import {ProfileSync,checkPayload} from './engine.mjs?v=pilot1';
+import {ProfileSync,checkPayload} from './engine.mjs?v=accounts3';
 const $=id=>document.getElementById(id);
 if(self!==top || location.origin!=='https://dokfa-tracker.github.io' ||
  !['/profiles/','/profiles/index.html'].includes(location.pathname) ||
@@ -9,17 +9,17 @@ if(pages){
   window.opener=null;
   const policy=document.createElement('meta');
   policy.httpEquiv='Content-Security-Policy';
-  policy.content="default-src 'none'; script-src "+location.origin+base+"profiles/; frame-src "+location.origin+base+"index.html; connect-src "+api+"; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'";
+  policy.content="default-src 'none'; script-src "+location.origin+base+"profiles/ https://challenges.cloudflare.com; frame-src "+location.origin+base+"index.html https://challenges.cloudflare.com; connect-src "+api+"; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'";
   document.head.append(policy);
 }
 const ns=pages?'lwpt.pages.':'lab.';
-$('labNotice').hidden=pages;
+
 $('google').hidden=!google;
 $('signup').hidden=$('resume').hidden=!signup;
-$('invite').hidden=pages&&signup;
+
 
 // Supabase owns the upstream Google state. The app binds the single-use
-// Supabase code to this tab by S256, the fixed return URI and an email digest.
+// Supabase code to this tab by S256, the fixed return URI.
 const googlePath=base+'profiles/index.html', flowKey=pages?'lwpt.pages.pkce.v1':'tracker.pkce.v1';
 const googleMessages={
  fr:['Continuer avec Google','Connexion Google refusée, annulée ou expirée. Vérifiez le compte et réessayez.'],
@@ -38,7 +38,7 @@ const fresh=f=>f && Number.isSafeInteger(f.at) && Date.now()>=f.at && Date.now()
 // Never derive redirect_to from that URL. Supabase still gets the exact allowlisted URI.
 const profileDocument=path=>path===googlePath||path===base+'profiles/';
 let pendingGoogle=null,googleReason='G01';
-const googleFailure=()=>googleText()[1]+' ['+googleReason+']';
+const googleFailure=()=>googleText()[1];
 function takeReturn(){
   const url=new URL(location.href);
   const returning=!!(url.search||url.hash);
@@ -58,7 +58,7 @@ function takeReturn(){
     googleReason='G09';
     const f=JSON.parse(raw);
     const codes=url.searchParams.getAll('code');
-    if(!fresh(f)){googleReason='G10';return true}
+    if(!fresh(f)||!f.standard){googleReason='G10';return true}
     if(url.hash||
        codes.length!==1||!/^[-A-Za-z0-9._~]{16,512}$/.test(codes[0])||!fresh(f)||
        !/^[-A-Za-z0-9_]{43}$/.test(f.verifier)||!Object.hasOwn(googleMessages,f.locale))return true;
@@ -71,10 +71,10 @@ function takeReturn(){
 const returningGoogle=google&&takeReturn();
 async function beginGoogle(){
   if(!google)return;
-  const email=canon($('email').value);
+  $('email').value='';
   $('password').value='';
   try{
-  googleReason=!navigator.onLine?'G02':!email||!$('email').checkValidity()?'G03':
+  googleReason=!navigator.onLine?'G02':
     !profileDocument(location.pathname)?'G01':'';
   if(googleReason){$('status').textContent=googleFailure();return}
   googleReason='G04';
@@ -84,7 +84,7 @@ async function beginGoogle(){
   const dest=new URL('auth/v1/authorize',api);
   dest.search=new URLSearchParams({provider:'google',redirect_to:location.origin+googlePath,
     scopes:'openid profile email',code_challenge:challenge,code_challenge_method:'s256',prompt:'select_account'});
-  sessionStorage.setItem(flowKey,JSON.stringify({verifier,trusted:$('trust').checked,expected:await digest(verifier+email),at:Date.now(),locale:$('locale').value}));
+  sessionStorage.setItem(flowKey,JSON.stringify({verifier,standard:true,trusted:$('trust').checked,at:Date.now(),locale:$('locale').value}));
   googleReason='G05';
   location.assign(dest.href);
   }catch{
@@ -107,7 +107,7 @@ async function finishGoogle(){
     const u=await request('auth/v1/user','GET',undefined,access);
     const mail=canon(u.email);
     if(!mail||!u.email_confirmed_at||u.is_anonymous||u.id!==session.user.id||
-       canon(session.user.email)!==mail||await digest(f.verifier+mail)!==f.expected||
+       canon(session.user.email)!==mail||
        !u.identities?.some(i=>i.provider==='google'&&i.identity_data?.email_verified===true&&canon(i.identity_data.email)===mail))
       throw Error();
     googleReason='G14';
@@ -259,14 +259,69 @@ async function request(path,method='GET',body,bearer='',signal){
     body:JSON.stringify(body),signal:signal||AbortSignal.timeout(12000)});
   const raw=await response.text(),data=raw?JSON.parse(raw):null;
   if(!response.ok){
-    if(path==='auth/v1/verify' && data?.error_code==='otp_expired')throw Error('otp');
+    if(data?.error_code==='captcha_failed'||data?.code==='captcha_failed')throw Error('challenge');
+    if(response.status===429)throw Error('rate');
+    if(path==='auth/v1/token?grant_type=password')throw Error('invalid');
+    if(path==='auth/v1/verify' && [400,401,403,422].includes(response.status))throw Error('otp');
     if(path==='auth/v1/user' && [403,404].includes(response.status))throw Error('identity-changed');
     if(response.status===409 && ['PT409','23505'].includes(data?.code))return null;
     throw Object.assign(Error(),{code:response.status===401?'UNAUTHORIZED':'REJECTED'});
   }
   return data;
 }
-const auth=(path,body,bearer)=>request('auth/v1/'+path,'POST',body,bearer);
+const siteKey="0x4AAAAAAHFnRtB1lXZWWl5t";
+const guardCopy={"fr": ["Vérification Cloudflare en cours", "Vérification interrompue, expirée ou indisponible. Vérifie ta connexion et réessaie.", "Annuler"], "en": ["Cloudflare verification in progress", "Verification cancelled, expired or unavailable. Check your connection and retry.", "Cancel"], "es": ["Verificación de Cloudflare en curso", "Verificación cancelada, caducada o no disponible. Comprueba tu conexión e inténtalo de nuevo.", "Cancelar"], "pt-BR": ["Verificação da Cloudflare em andamento", "Verificação cancelada, expirada ou indisponível. Confira a conexão e tente novamente.", "Cancelar"], "it": ["Verifica Cloudflare in corso", "Verifica annullata, scaduta o non disponibile. Controlla la connessione e riprova.", "Annulla"], "de": ["Cloudflare-Prüfung läuft", "Prüfung abgebrochen, abgelaufen oder nicht verfügbar. Verbindung prüfen und erneut versuchen.", "Abbrechen"]};
+const checkWords=()=>guardCopy[$('locale').value]||guardCopy.fr;
+function verifyHuman(){
+  return new Promise((resolve,reject)=>{
+    let closed=false,widget,script;
+    const box=$('anti'),cancel=$('stopCheck'),previous=document.activeElement;
+    const done=value=>{
+      if(closed)return;
+      closed=true;
+      clearTimeout(timer);
+      window.removeEventListener('offline',fail);
+      cancel.onclick=null;
+      try{if(widget!==undefined)window.turnstile.remove(widget)}catch{}
+      $('challenge').replaceChildren();box.hidden=true;
+      previous?.focus();
+      if(navigator.onLine && typeof value==='string' && value && value.length<=2048)resolve(value);
+      else reject(Error('challenge'));
+    };
+    const fail=()=>{done(null);return true};
+    const timer=setTimeout(fail,120000);
+    const render=()=>{
+      if(closed)return;
+      try{
+        window.turnstile.ready(()=>{
+          if(closed)return;
+          try{
+            widget=window.turnstile.render('#challenge',{sitekey:siteKey,size:'compact',language:$('locale').value,
+              callback:done,'expired-callback':fail,'timeout-callback':fail,'error-callback':fail,
+              'response-field':false,retry:'never'});
+          }catch{fail()}
+        });
+      }catch{fail()}
+    };
+    $('antiText').textContent=checkWords()[0];cancel.textContent=checkWords()[2];
+    box.hidden=false;cancel.onclick=fail;cancel.focus();
+    window.addEventListener('offline',fail,{once:true});
+    if(!navigator.onLine)return fail();
+    if(window.turnstile)return render();
+    script=document.createElement('script');
+    script.referrerPolicy='no-referrer';
+    script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.onerror=()=>{script.remove();fail()};script.onload=render;
+    document.head.append(script);
+  });
+}
+async function auth(path,body,bearer){
+  if(siteKey && ['signup','recover','token?grant_type=password'].includes(path)){
+    const answer=await verifyHuman();
+    body={...body,gotrue_meta_security:{captcha_token:answer}};
+  }
+  return request('auth/v1/'+path,'POST',body,bearer);
+}
 function adapter(access,expectedOwner){
   const table='rest/v1/'+(pages?'lwpt_player_progress':'sample_progress')+'?select=user_id,revision::text,payload';
   const one=rows=>{
@@ -557,8 +612,10 @@ const messages={
     "disabled": "Konten deaktiviert."
   }
 };
+const publicCopy={"fr": ["Compte facultatif. Utilise Google ou ton adresse e-mail et ton mot de passe.", "Code à 8 chiffres", "Saisis les 8 chiffres reçus par e-mail.", "Trop de demandes. Patiente avant de réessayer.", "Choisis un mot de passe de 8 caractères minimum.", "Connexion impossible. Vérifie tes informations et réessaie.", "Adresse confirmée. Connecte-toi avec ton mot de passe."], "en": ["Accounts are optional. Use Google or your email and password.", "8-digit code", "Enter the 8 digits sent by email.", "Too many requests. Wait before trying again.", "Choose a password with at least 8 characters.", "Could not sign in. Check your details and try again.", "Email confirmed. Sign in with your password."], "es": ["La cuenta es opcional. Usa Google o tu correo y contraseña.", "Código de 8 dígitos", "Introduce los 8 dígitos recibidos por correo.", "Demasiadas solicitudes. Espera antes de volver a intentarlo.", "Elige una contraseña de al menos 8 caracteres.", "No se pudo iniciar sesión. Comprueba tus datos e inténtalo de nuevo.", "Correo confirmado. Inicia sesión con tu contraseña."], "pt-BR": ["A conta é opcional. Use o Google ou seu e-mail e senha.", "Código de 8 dígitos", "Digite os 8 dígitos recebidos por e-mail.", "Muitas solicitações. Aguarde antes de tentar novamente.", "Escolha uma senha com pelo menos 8 caracteres.", "Não foi possível entrar. Confira seus dados e tente novamente.", "E-mail confirmado. Entre com sua senha."], "it": ["L’account è facoltativo. Usa Google oppure e-mail e password.", "Codice di 8 cifre", "Inserisci le 8 cifre ricevute via e-mail.", "Troppe richieste. Attendi prima di riprovare.", "Scegli una password di almeno 8 caratteri.", "Accesso non riuscito. Controlla i dati e riprova.", "E-mail confermata. Accedi con la password."], "de": ["Ein Konto ist freiwillig. Nutze Google oder deine E-Mail-Adresse und dein Passwort.", "8-stelliger Code", "Gib die 8 Ziffern aus der E-Mail ein.", "Zu viele Anfragen. Warte vor dem nächsten Versuch.", "Wähle ein Passwort mit mindestens 8 Zeichen.", "Anmeldung fehlgeschlagen. Prüfe deine Angaben und versuche es erneut.", "E-Mail-Adresse bestätigt. Melde dich mit deinem Passwort an."]};
 let words,msg;
 function translate(){
+  if(!$('anti').hidden){$('antiText').textContent=checkWords()[0];$('stopCheck').textContent=checkWords()[2]}
   const previous=msg;
   msg=messages[$('locale').value];
   if(previous){
@@ -588,19 +645,10 @@ function translate(){
   document.querySelector('#work p').textContent=panel[20];
   document.querySelector('#conflict h2').textContent=panel[21];
   words=labels[$('locale').value].split('|');
-  const ownerText={
-    fr:["Confirmer mon adresse par code","Pilote propriétaire. Saisis ton adresse, puis ton mot de passe ou choisis Google avec la même adresse."],
-    en:["Confirm my email with a code","Owner pilot. Enter your email, then your password or choose Google with the same email."],
-    es:["Confirmar mi correo con un código","Prueba del propietario. Introduce tu correo y luego tu contraseña o elige Google con la misma dirección."],
-    'pt-BR':["Confirmar meu e-mail com um código","Teste do proprietário. Digite seu e-mail e depois a senha ou escolha o Google com o mesmo e-mail."],
-    it:["Conferma la mia e-mail con un codice","Test del proprietario. Inserisci la tua e-mail, poi la password o scegli Google con lo stesso indirizzo."],
-    de:["E-Mail-Adresse mit Code bestätigen","Test für den Inhaber. Gib deine E-Mail-Adresse ein. Nutze dann dein Passwort oder Google mit derselben Adresse."]
-  }[$('locale').value];
-  words[5]=ownerText[0];
-  words[14]=words[12];
-  words[0]=ownerText[1];
+  const notes=publicCopy[$('locale').value];
+  words[0]=notes[0];words[6]=notes[1];words[10]=notes[2];words[12]=notes[6];
   words[19]=googleText()[0];
-  ['draftNotice','signup','resume','recover','resumeRecovery','invite','code','newPassword','confirm','cancel',
+  ['draftNotice','signup','resume','recover','resumeRecovery',null,'code','newPassword','confirm','cancel',
     null,null,null,null,null,'login','email','password','guest','google'].forEach((id,i)=>{
       if(!id)return;
       const el=$(id);
@@ -618,12 +666,15 @@ if(pages&&!pendingGoogle){
 }
 $('locale').onchange=translate;
 translate();
+let nextMail=0;
 async function emailFlow(action){
   address=$('email').value.trim().toLowerCase();
   const password=$('password').value;
   $('password').value='';
   if(!address||!$('email').checkValidity()||(!pages&&!/^[a-z0-9.-]+@example\.com$/i.test(address)))throw Error();
-  if(!['login','recover','resumeRecovery','invite'].includes(action))throw Error();
+  if(!['login','recover','resumeRecovery'].includes(action))throw Error();
+  if(action==='signup' && [...password].length<8)throw Error('short');
+  if(action==='login' && !password)throw Error('invalid');
   if(action==='login'){
     if(!navigator.onLine)throw Error();
     revoke();
@@ -634,37 +685,47 @@ async function emailFlow(action){
     if(state==='pending')await sync();
     return;
   }
-  if(action==='recover')await auth('recover',{email:address});
-  pending={signup:'signup',resume:'signup',recover:'recovery',resumeRecovery:'recovery',invite:'invite'}[action];
-  $('purpose').textContent=words[{signup:2,recovery:4,invite:5}[pending]];
+  if(action==='recover'||action==='signup'){
+    if(!navigator.onLine)throw Error();
+    if(Date.now()<nextMail)throw Error('rate');
+    const result=await auth(action,action==='signup'?{email:address,password}:{email:address});
+    if(result?.access_token){
+      await auth('logout?scope=local',undefined,result.access_token);
+      throw Error('confirmation-required');
+    }
+    nextMail=Date.now()+60000;
+  }
+  pending=action==='signup'||action==='resume'?'signup':'recovery';
+  $('purpose').textContent=words[pending==='signup'?2:4];
   $('newLabel').hidden=pending==='signup';
   view('verify',words[10]);
 }
-// Reject oversized or non-numeric pastes before maxlength can clip them.
+// Keep OTP as a string. Never silently clip a paste or autofill.
 $('code').addEventListener('paste',event=>{
   const input=event.currentTarget;
   const text=event.clipboardData?.getData('text')??'';
-  if(!/^[0-9]+$/.test(text)||input.value.length-input.selectionEnd+input.selectionStart+text.length>10){
+  if(!/^[0-9]+$/.test(text)||input.value.length-input.selectionEnd+input.selectionStart+text.length>8){
     event.preventDefault();
     input.value='';
     $('status').textContent=words[11];
   }
 });
 async function verify(){
-  if(!['invite','recovery'].includes(pending))throw Error();
-  const recovery=true;
+  if(pending!=='recovery')throw Error();
+  const recovery=pending==='recovery';
   const code=$('code').value,password=$('newPassword').value;
   $('code').value=$('newPassword').value='';
-  if(!/^[0-9]{6,10}$/.test(code)||(recovery&&password.length<8))throw Error();
+  if(!/^[0-9]{8}$/.test(code))throw Error('otp');
+  if(recovery&&[...password].length<8)throw Error('short');
   const session=await auth('verify',{type:pending,email:address,token:code});
   if(!session.access_token)throw Error();
   try {
-    if(session.user?.email!==address)throw Error();
+    if(canon(session.user?.email)!==address || !session.user?.email_confirmed_at || session.user.is_anonymous)throw Error();
     if(recovery)await request('auth/v1/user','PUT',{password},session.access_token);
   } finally {
     await auth('logout?scope=local',undefined,session.access_token);
   }
-  home(words[{signup:12,recovery:13,invite:14}[pending]]);
+  home(words[recovery?13:12]);
 }
 const actions={
   google:beginGoogle,
@@ -700,7 +761,7 @@ const actions={
     }
   },
   login:()=>emailFlow('login'),signup:()=>emailFlow('signup'),recover:()=>emailFlow('recover'),
-  invite:()=>emailFlow('invite'),resumeRecovery:()=>emailFlow('resumeRecovery'),
+  resumeRecovery:()=>emailFlow('resumeRecovery'),
   resume:()=>emailFlow('resume'),confirm:verify,cancel:()=>home(),
   backup(){backedUp=JSON.stringify(guest());download('invite',backedUp)},
   blank:()=>stage(empty()),
@@ -733,7 +794,10 @@ async function run(action){
     return action();
   })}
   catch(e){
-    if(e.message==='otp')$('status').textContent=words[11];
+    if(e.message==='challenge')$('status').textContent=checkWords()[1];
+    else if(['rate','short','invalid'].includes(e.message))
+      $('status').textContent=publicCopy[$('locale').value][{rate:3,short:4,invalid:5}[e.message]];
+    else if(e.message==='otp')$('status').textContent=words[11];
     else if(e.code==='UNAUTHORIZED'||e.message==='locked'||e.message==='identity-changed'){
       lockProfile(msg.expired);
     }else if(frame)$('status').textContent=msg.unsaved;
