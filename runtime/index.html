@@ -1,8 +1,26 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'self'; style-src 'unsafe-inline'; worker-src 'self'; script-src https://dokfa-tracker.github.io 'sha256-BiMZEETWWraXe1fcWrz43sNexSQerNB8DwWFh+FgJBU=' 'sha256-l9T/PiT6RQNrSEy88qxSGzECTEQxozNwwUAl6l9J938='; img-src 'self' data: blob: https://cdn.lastwar-guide.org https://lastwargame.online; connect-src 'self' blob:"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30"><title>Last War Progress Tracker</title><link rel="manifest" href="manifest.webmanifest?v=1.16.5"><link rel="icon" type="image/png" sizes="192x192" href="app-icon-192.png?v=1.16.5"><link rel="apple-touch-icon" href="app-icon-192.png?v=1.16.5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="application-name" content="Last War Progress Tracker"><meta name="apple-mobile-web-app-title" content="Last War Progress Tracker"><link rel="icon" sizes="32x32" href="app-icon-32.png?v=1.16.5"><script>
-if(location.origin!=="https://dokfa-tracker.github.io" || self!==top) throw Error("Unexpected origin");
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'self'; style-src 'unsafe-inline'; worker-src 'self'; script-src https://dokfa-tracker.github.io 'sha256-2spDxtVJ8MHti2m6sCwY4yLANMQOE3WA7n+RFarOAho=' 'sha256-m6kmPaB1kjlrBWyN50r3AG5kPYCvMlFW9HYU4gC+7ps='; img-src 'self' data: blob: https://cdn.lastwar-guide.org https://lastwargame.online; connect-src 'self' blob:"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101c30"><title>Last War Progress Tracker</title><link rel="manifest" href="manifest.webmanifest?v=pilot1"><link rel="icon" type="image/png" sizes="192x192" href="app-icon-192.png?v=pilot1"><link rel="apple-touch-icon" href="app-icon-192.png?v=pilot1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="application-name" content="Last War Progress Tracker"><meta name="apple-mobile-web-app-title" content="Last War Progress Tracker"><link rel="icon" sizes="32x32" href="app-icon-32.png?v=pilot1"><script>
+if(location.origin!=="https://dokfa-tracker.github.io" || !['/','/index.html'].includes(location.pathname) ||
+  (self!==top && !(location.pathname==='/index.html' && parent===top &&
+    parent.trackerProfiles?.pages && parent.labStore &&
+    parent.document.querySelector('#mount iframe')?.contentWindow===self)))
+  throw Error("Unexpected context");
 
-const profileHost=false,profileEntry=false;
+const profileHost=true;
+const profileEntry=false;
+if(profileHost && self!==top){
+  Object.defineProperty(window,'localStorage',{get(){
+    if(!parent.labStore || parent.document.querySelector('#mount iframe')?.contentWindow!==window)
+      throw Error('Inactive profile');
+    return parent.labStore;
+  }});
+  document.write('<meta http-equiv="Content-Security-Policy" content="connect-src \'self\' blob:; form-action \'none\'; frame-src \'none\'">');
+  window.labLoaded=false;
+  window.labIds=()=>Object.keys(catalog);
+  window.labSnapshot=()=>JSON.parse(JSON.stringify(state));
+  window.labPack=value=>validatePack(value);
+}
+function profileLink(){return ""}
 /* Appearance is independent of the player's saved progress. */
 (function(){
  const key="lwpt-appearance-v1",valid=v=>v==="premium"||v==="tactical";
@@ -425,7 +443,11 @@ nav#nav #navExtras>button{border-radius:12px}
 <script src="drone-ocr.js?v=1.15.14"></script>
 <script src="drone-ui.js?v=1.16.2"></script>
 <script>
-if(location.origin!=="https://dokfa-tracker.github.io" || self!==top) throw Error("Unexpected origin");
+if(location.origin!=="https://dokfa-tracker.github.io" || !['/','/index.html'].includes(location.pathname) ||
+  (self!==top && !(location.pathname==='/index.html' && parent===top &&
+    parent.trackerProfiles?.pages && parent.labStore &&
+    parent.document.querySelector('#mount iframe')?.contentWindow===self)))
+  throw Error("Unexpected context");
 
 document.addEventListener('error',event=>{
  const image=event.target;
@@ -4145,4 +4167,4 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){cleanupDrag();clear
 function loadPortraits(raw){const p=validatePack(raw);const variants=Object.fromEntries(Object.keys(skinIds).map(k=>[k,{...localPortraits?.variants[k],...p.variants[k]}]));const custom={format:"last-war-portrait-pack",version:2,portraits:p.base,variants};applyPack(custom);try{localStorage.setItem(packKey,JSON.stringify(custom));$("#notice").textContent=skinCount()+tr(" portraits enregistrés sur cet appareil.")}catch(err){$("#notice").textContent=tr("Portraits chargés, stockage permanent indisponible.")}tab="heroes";render()}
 $("#portraitFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>1000000)throw Error(tr("Fichier trop volumineux"));loadPortraits(JSON.parse(await f.text()))}catch(err){alert(tr("Import impossible : ")+err.message)}finally{e.target.value=""}});
 render();
-</script><script src="offline.js?v=1.16.5"></script></body></html>
+</script><script src="offline.js?v=pilot1"></script></body></html>

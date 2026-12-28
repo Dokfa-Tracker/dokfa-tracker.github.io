@@ -10,4 +10,4 @@ Dépôt de diffusion uniquement. [Source unique](https://github.com/DokfaCoding/
 4. Comparer héros, escouades, serveur, historique et ressources. Réexporter pour vérifier. Régler à nouveau langue et préférences. Les portraits personnalisés restent sur l’ancienne origine. Attendre la fin du téléchargement hors ligne avant de couper le réseau.
 5. Pour revenir, rouvrir l’ancien site. Pour restaurer la destination, exporter son état courant puis importer sa sauvegarde précédente. Les copies évoluent séparément. Ne rien désinstaller ni effacer.
 
-Aucun compte ni transfert automatique. Le passage ultérieur à un compte sera une étape distincte.
+La racine reste en mode invité. Inscriptions fermées. Le serveur réserve les sauvegardes en ligne au pilote propriétaire. Aucun transfert automatique.
