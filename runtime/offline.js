@@ -62,7 +62,79 @@ if(location.origin!=="https://dokfa-tracker.github.io" || self!==top) throw Erro
     });
     drawInstall();
   }
-  if(self!==top||box?.dataset.panel==="yes")return;
+  // The parent owns the only live region, including when it hosts the editor.
+  const panel = box?.dataset.panel === "yes";
+  const notice = document.createElement("div");
+  notice.id = "trackerUpdate";
+  notice.setAttribute("role", "status");
+  notice.setAttribute("aria-atomic", "true");
+  const anchor = document.querySelector(panel ? "main h1" : "body > header");
+  anchor?.after(notice);
+  const instructions = {
+    fr: ["Mise à jour prête", "Enregistre tes modifications, ferme tous les onglets et fenêtres du Tracker, puis rouvre-le."],
+    en: ["Update ready", "Save your changes, close all Tracker tabs and windows, then reopen the app."],
+    es: ["Actualización lista", "Guarda los cambios, cierra todas las pestañas y ventanas del Tracker y vuelve a abrirlo."],
+    "pt-BR": ["Atualização pronta", "Salve as alterações, feche todas as abas e janelas do Tracker e abra o aplicativo novamente."],
+    it: ["Aggiornamento pronto", "Salva le modifiche, chiudi tutte le schede e le finestre del Tracker e riaprilo."],
+    de: ["Update bereit", "Speichere deine Änderungen, schließe alle Tracker-Tabs und -Fenster und öffne die App erneut."]
+  };
+  function pendingUpdate() {
+    return registration?.active?.state === "activated" &&
+      registration.waiting?.state === "installed";
+  }
+  function showUpdate() {
+    if (!pendingUpdate()) {
+      if (notice.firstChild) notice.replaceChildren();
+      return;
+    }
+    const [title, body] = instructions[document.documentElement.lang] || instructions.en;
+    if (notice.firstChild?.lang === document.documentElement.lang) return;
+    const card = document.createElement("div");
+    card.lang = document.documentElement.lang;
+    card.style.cssText = "margin:6px auto 10px;box-sizing:border-box;width:96%;max-width:42rem;padding:8px 12px;border-radius:10px;background:#143747;color:white;border-left:4px solid #75e6cd;font:14px/1.4 system-ui;overflow-wrap:anywhere;text-align:left";
+    const heading = document.createElement("strong");
+    heading.style.cssText = "display:block;color:#83f2da";
+    heading.textContent = title;
+    card.append(heading, body);
+    notice.replaceChildren(card);
+  }
+  function observeUpdates(reg) {
+    registration = reg;
+    const watched = new WeakSet();
+    function syncStatus() {
+      for (const worker of [reg.installing, reg.waiting]) {
+        if (!worker || watched.has(worker)) continue;
+        watched.add(worker);
+        worker.addEventListener("statechange", () => {
+          if (worker.state === "redundant" && !navigator.serviceWorker.controller) failure = true;
+          syncStatus();
+        });
+      }
+      showUpdate();
+      if (!panel) refresh();
+    }
+    reg.addEventListener("updatefound", syncStatus);
+    navigator.serviceWorker.addEventListener("controllerchange", syncStatus);
+    new MutationObserver(showUpdate).observe(document.documentElement, {attributes:true, attributeFilter:["lang"]});
+    let lastCheck = navigator.onLine ? Date.now() : 0;
+    function resume() {
+      syncStatus();
+      if (document.hidden || !navigator.onLine || reg.waiting || reg.installing ||
+          Date.now() - lastCheck < 15 * 60 * 1000) return;
+      lastCheck = Date.now();
+      reg.update().catch(() => {});
+    }
+    document.addEventListener("visibilitychange", resume);
+    window.addEventListener("pageshow", resume);
+    window.addEventListener("online", resume);
+    syncStatus();
+  }
+  // The account panel already registers the worker in config.js.
+  if (panel) {
+    navigator.serviceWorker?.ready.then(observeUpdates);
+    return;
+  }
+
   const t = uiPair;
   function refresh() {
     const status = document.getElementById("offlineStatus"), badge = document.getElementById("offlineBadge");
@@ -73,7 +145,7 @@ if(location.origin!=="https://dokfa-tracker.github.io" || self!==top) throw Erro
     const ready = !!navigator.serviceWorker?.controller;
     if (status) {
       status.textContent = failure && !ready ? t("Téléchargement impossible. Réessaie avec une connexion.", "Download failed. Try again online.")
-        : registration?.waiting ? t("Mise à jour prête : ferme toutes les fenêtres du tracker, puis rouvre-le.", "Update ready: close all tracker windows, then reopen it.")
+        : pendingUpdate() ? t("Mise à jour prête : ferme toutes les fenêtres du tracker, puis rouvre-le.", "Update ready: close all tracker windows, then reopen it.")
         : ready ? t("Disponible hors connexion sur cet appareil.", "Available offline on this device.")
         : starting ? t("Préparation du mode hors connexion…", "Preparing offline mode…")
         : t("Le mode hors connexion n’est pas encore prêt.", "Offline mode is not ready yet.");
@@ -95,26 +167,12 @@ if(location.origin!=="https://dokfa-tracker.github.io" || self!==top) throw Erro
   async function start() {
     if (!("serviceWorker" in navigator) || !window.isSecureContext) { starting = false; refresh(); return; }
     try {
-      registration = await navigator.serviceWorker.register("./sw.js");
-      registration.addEventListener("updatefound", () => {
-        const worker = registration.installing;
-        worker?.addEventListener("statechange", () => {
-          if (worker.state === "redundant" && !navigator.serviceWorker.controller) failure = true;
-          refresh();
-        });
-        refresh();
-      });
-      const worker = registration.installing;
-      worker?.addEventListener("statechange", () => {
-        if (worker.state === "redundant" && !navigator.serviceWorker.controller) failure = true;
-        refresh();
-      });
-      navigator.serviceWorker.addEventListener("controllerchange", refresh);
+      observeUpdates(await navigator.serviceWorker.register("./sw.js"));
       navigator.serviceWorker.ready.then(refresh);
     } catch (_) { failure = true; }
     finally { starting = false; refresh(); }
   }
-  window.addEventListener("online", () => { refresh(); registration?.update().catch(() => {}); });
+  window.addEventListener("online", refresh);
   window.addEventListener("offline", refresh);
   document.addEventListener("click", async event => {
     const button = event.target.closest("button");
