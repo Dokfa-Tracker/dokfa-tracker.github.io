@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src https://dokfa-tracker.github.io/manifest.webmanifest; img-src https://dokfa-tracker.github.io/app-icon-32.png; frame-src https://dokfa-tracker.github.io/index.html https://challenges.cloudflare.com; worker-src https://dokfa-tracker.github.io/sw.js; script-src https://dokfa-tracker.github.io/offline.js https://dokfa-tracker.github.io/profiles/ https://challenges.cloudflare.com; object-src 'none'; style-src 'unsafe-inline'; connect-src https://rkxitpawkrvswktkcmgo.supabase.co; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="/app-icon-32.png?v=1.16.11"><link rel="manifest" href="../manifest.webmanifest?v=1.16.11"><title>Tracker · Profil</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://dokfa-tracker.github.io/app-icon-32.png; manifest-src https://dokfa-tracker.github.io/manifest.webmanifest; frame-src https://dokfa-tracker.github.io/index.html https://challenges.cloudflare.com; worker-src https://dokfa-tracker.github.io/sw.js; script-src https://dokfa-tracker.github.io/offline.js https://dokfa-tracker.github.io/profiles/ https://challenges.cloudflare.com; object-src 'none'; style-src 'unsafe-inline'; connect-src https://rkxitpawkrvswktkcmgo.supabase.co; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="../manifest.webmanifest?v=1.16.11"><link rel="icon" href="/app-icon-32.png?v=1.16.11"><title>Tracker · Profil</title>
 <style>
 *{box-sizing:border-box}body{background:#101d2a;color:#eff6ff;margin:0;font:16px/1.5 system-ui}
 main{max-width:430px;padding:22px;margin:auto}h1,h2{margin:12px 0;font-size:1.5rem}
@@ -15,8 +15,8 @@ main:has(#work:not([hidden])){max-width:none;padding:0}
 #work>p,main:has(#work:not([hidden]))>output{padding:6px 12px}
 main:has(#work:not([hidden]))>h1{display:none}
 .privacyLink{display:none;color:#92e5ff;background:#102133;padding:10px;text-align:center;overflow-wrap:anywhere}html:lang(fr) .notice-fr{display:block}html:lang(en) .notice-en{display:block}html:lang(es) .notice-es{display:block}html:lang(pt-BR) .notice-pt-BR{display:block}html:lang(it) .notice-it{display:block}html:lang(de) .notice-de{display:block}</style>
-<main><div id="installBox" data-panel="yes" hidden style="text-align:center;margin:4px auto;max-width:32rem;padding:0 6px"><button type="button" id="offlineInstall" aria-controls="installHelp" style="width:auto;max-width:100%;min-height:44px;white-space:normal;font-size:.9rem"></button><small id="installHelp" role="status" aria-live="polite" style="display:block;overflow-wrap:anywhere"></small></div><a class="privacyLink notice-fr" href="/privacy.html#fr" target="_blank" rel="noopener noreferrer">Confidentialité et mentions</a><a class="privacyLink notice-en" href="/privacy.html#en" target="_blank" rel="noopener noreferrer">Privacy and legal notice</a><a class="privacyLink notice-es" href="/privacy.html#es" target="_blank" rel="noopener noreferrer">Privacidad y aviso legal</a><a class="privacyLink notice-pt-BR" href="/privacy.html#pt-BR" target="_blank" rel="noopener noreferrer">Privacidade e aviso legal</a><a class="privacyLink notice-it" href="/privacy.html#it" target="_blank" rel="noopener noreferrer">Privacy e note legali</a><a class="privacyLink notice-de" href="/privacy.html#de" target="_blank" rel="noopener noreferrer">Datenschutz und Impressum</a>
-<h1>Ma progression</h1>
+<main><a class="privacyLink notice-fr" href="/privacy.html#fr" target="_blank" rel="noopener noreferrer">Confidentialité et mentions</a><a class="privacyLink notice-en" href="/privacy.html#en" target="_blank" rel="noopener noreferrer">Privacy and legal notice</a><a class="privacyLink notice-es" href="/privacy.html#es" target="_blank" rel="noopener noreferrer">Privacidad y aviso legal</a><a class="privacyLink notice-pt-BR" href="/privacy.html#pt-BR" target="_blank" rel="noopener noreferrer">Privacidade e aviso legal</a><a class="privacyLink notice-it" href="/privacy.html#it" target="_blank" rel="noopener noreferrer">Privacy e note legali</a><a class="privacyLink notice-de" href="/privacy.html#de" target="_blank" rel="noopener noreferrer">Datenschutz und Impressum</a><div id="installBox" data-panel="yes" hidden style="text-align:center;margin:4px auto;max-width:32rem;padding:0 6px"><button type="button" id="offlineInstall" aria-controls="installHelp" style="width:auto;max-width:100%;min-height:44px;white-space:normal;font-size:.9rem"></button><small id="installHelp" role="status" aria-live="polite" style="display:block;overflow-wrap:anywhere"></small></div>
+<small id="panelVersion">Tracker V1.16.18 · accounts11</small><h1>Ma progression</h1>
 <output id="status" aria-live="polite"></output>
 <section id="entry" hidden>
 <select aria-label="Langue / Language" id="locale">
@@ -31,8 +31,8 @@ main:has(#work:not([hidden]))>h1{display:none}
 <label>Adresse e-mail<input id="email" type="email" autocomplete="off" placeholder="@" ></label>
 <label>Mot de passe<input type="password" id="password" autocomplete="off"></label>
 <div id="anti" hidden><div role="status" id="antiText"></div><div id="challenge"></div><button type="button" id="stopCheck"></button></div><button id="login"  class="primary">Se connecter</button>
-<button id="signup" hidden>Créer un compte</button>
-<button id="resume" hidden>Saisir un code de confirmation</button>
+<button id="signup">Créer un compte</button>
+<button id="resume">Saisir un code de confirmation</button>
 <button id="recover">Mot de passe oublié</button>
 <button id="resumeRecovery"></button>
 
@@ -75,4 +75,4 @@ main:has(#work:not([hidden]))>h1{display:none}
 <button id="draft">Exporter ce brouillon et ses éléments locaux</button>
 <button class="primary" id="accept">Enregistrer ce profil complet</button>
 <button id="discard">Annuler les modifications</button>
-</section></main><script src="../offline.js?v=1.16.16" defer></script><script src="./config.js?v=accounts4"></script></html>
+</section></main><script src="../offline.js?v=1.16.16" defer></script><script src="./config.js?v=accounts11"></script></html>
