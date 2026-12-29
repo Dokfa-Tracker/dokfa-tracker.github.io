@@ -2,7 +2,7 @@ import {ProfileSync,checkPayload} from './engine.mjs?v=accounts3';
 const $=id=>document.getElementById(id);
 if(self!==top || location.origin!=='https://dokfa-tracker.github.io' ||
  !['/profiles/','/profiles/index.html'].includes(location.pathname) ||
- !window.trackerProfiles?.ownerPilot || window.trackerProfiles.signup!==false || !window.trackerProfiles.key)throw Error('Accounts disabled');
+ !window.trackerProfiles?.standard || window.trackerProfiles.signup!==true || !window.trackerProfiles.key)throw Error('Accounts disabled');
 const {api,base,pages,signup,google}=window.trackerProfiles;
 // Scope the panel itself. This cannot isolate storage from sibling Pages apps.
 if(pages){
@@ -622,8 +622,29 @@ const messages={
 };
 const publicCopy={"fr": ["Compte facultatif. Utilise Google ou ton adresse e-mail et ton mot de passe.", "Code à 8 chiffres", "Saisis les 8 chiffres reçus par e-mail.", "Trop de demandes. Patiente avant de réessayer.", "Choisis un mot de passe de 8 caractères minimum.", "Connexion impossible. Vérifie tes informations et réessaie.", "Adresse confirmée. Connecte-toi avec ton mot de passe."], "en": ["Accounts are optional. Use Google or your email and password.", "8-digit code", "Enter the 8 digits sent by email.", "Too many requests. Wait before trying again.", "Choose a password with at least 8 characters.", "Could not sign in. Check your details and try again.", "Email confirmed. Sign in with your password."], "es": ["La cuenta es opcional. Usa Google o tu correo y contraseña.", "Código de 8 dígitos", "Introduce los 8 dígitos recibidos por correo.", "Demasiadas solicitudes. Espera antes de volver a intentarlo.", "Elige una contraseña de al menos 8 caracteres.", "No se pudo iniciar sesión. Comprueba tus datos e inténtalo de nuevo.", "Correo confirmado. Inicia sesión con tu contraseña."], "pt-BR": ["A conta é opcional. Use o Google ou seu e-mail e senha.", "Código de 8 dígitos", "Digite os 8 dígitos recebidos por e-mail.", "Muitas solicitações. Aguarde antes de tentar novamente.", "Escolha uma senha com pelo menos 8 caracteres.", "Não foi possível entrar. Confira seus dados e tente novamente.", "E-mail confirmado. Entre com sua senha."], "it": ["L’account è facoltativo. Usa Google oppure e-mail e password.", "Codice di 8 cifre", "Inserisci le 8 cifre ricevute via e-mail.", "Troppe richieste. Attendi prima di riprovare.", "Scegli una password di almeno 8 caratteri.", "Accesso non riuscito. Controlla i dati e riprova.", "E-mail confermata. Accedi con la password."], "de": ["Ein Konto ist freiwillig. Nutze Google oder deine E-Mail-Adresse und dein Passwort.", "8-stelliger Code", "Gib die 8 Ziffern aus der E-Mail ein.", "Zu viele Anfragen. Warte vor dem nächsten Versuch.", "Wähle ein Passwort mit mindestens 8 Zeichen.", "Anmeldung fehlgeschlagen. Prüfe deine Angaben und versuche es erneut.", "E-Mail-Adresse bestätigt. Melde dich mit deinem Passwort an."]};
 let words,msg;
+const waitingHelp={
+ fr:'Mise à jour prête. Enregistre ou exporte tes modifications, ferme tous les onglets et fenêtres du Tracker puis rouvre-le. Ne supprime pas les données.',
+ en:'Update ready. Save or export changes, close every Tracker tab and window, then reopen. Do not clear site data.',
+ es:'Actualización lista. Guarda o exporta los cambios, cierra todas las pestañas y ventanas del Tracker y vuelve a abrirlo. No borres los datos.',
+ 'pt-BR':'Atualização pronta. Salve ou exporte as alterações, feche todas as abas e janelas do Tracker e abra novamente. Não apague os dados.',
+ it:'Aggiornamento pronto. Salva o esporta le modifiche, chiudi tutte le schede e finestre del Tracker e riaprilo. Non cancellare i dati.',
+ de:'Update bereit. Änderungen speichern oder exportieren, alle Tracker-Tabs und -Fenster schließen und erneut öffnen. Keine Daten löschen.'
+};
+function watchUpdate(reg){
+  const show=()=>{$('updateHelp').hidden=!(reg.waiting && navigator.serviceWorker.controller)};
+  const watch=()=>{
+    const worker=reg.installing;
+    worker?.addEventListener('statechange',()=>setTimeout(show,0));
+    show();
+  };
+  reg.addEventListener('updatefound',watch);
+  window.addEventListener('pageshow',show);
+  watch();
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(watchUpdate).catch(()=>{});
 function translate(){
   if(!$('anti').hidden){$('antiText').textContent=checkWords()[0];$('stopCheck').textContent=checkWords()[2]}
+  $('updateHelp').textContent=waitingHelp[$('locale').value]||waitingHelp.fr;
   const previous=msg;
   msg=messages[$('locale').value];
   if(previous){
@@ -680,7 +701,7 @@ async function emailFlow(action){
   const password=$('password').value;
   $('password').value='';
   if(!address||!$('email').checkValidity()||(!pages&&!/^[a-z0-9.-]+@example\.com$/i.test(address)))throw Error();
-  if(!['login','recover','resumeRecovery'].includes(action))throw Error();
+  if(!['login','signup','resume','recover','resumeRecovery'].includes(action))throw Error();
   if(action==='signup' && [...password].length<8)throw Error('short');
   if(action==='login' && !password)throw Error('invalid');
   if(action==='login'){
@@ -719,7 +740,7 @@ $('code').addEventListener('paste',event=>{
   }
 });
 async function verify(){
-  if(pending!=='recovery')throw Error();
+  if(!['signup','recovery'].includes(pending))throw Error();
   const recovery=pending==='recovery';
   const code=$('code').value,password=$('newPassword').value;
   $('code').value=$('newPassword').value='';
