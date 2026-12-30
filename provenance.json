@@ -1,15 +1,15 @@
 {
   "source": "DokfaCoding/Last-War-Progress-Tracker",
-  "commit": "b06971a8ab0fb201b1601a70e050b7afec9d76fc",
+  "commit": "f1f744bf90abbcdde7c0eb353938973d10999fbb",
   "origin": "https://dokfa-tracker.github.io",
   "repository": "Dokfa-Tracker/dokfa-tracker.github.io",
-  "cache": "ec26da694b3570e07702",
-  "manifest_sha256": "a4c396da8602e7d5fb7f1165a4055c5e349a9ef6273fbd8a07c7a4d8f8d35d8a",
-  "accounts": "owner-pilot",
-  "signup": false,
+  "cache": "b527cd69c5f37706719f",
+  "manifest_sha256": "4a726d4a9d9346a70d3e5a8ed2122bb2e1e99646e532d5d29d9c556c13d32258",
+  "accounts": "standard",
+  "signup": true,
   "google": true,
-  "workflow_sha256": "e2c338cc65eb9523ee69fb1946ed492992e6541cde7e8cff5fe52e804c5642ba",
-  "rollback": "fb324f4462e5d3b3c1062408fe87d00090288d20",
+  "workflow_sha256": "94573f44ec3edaa9109f386ab873b80ffcd4e99b0379a1825d6fac245ce7c07a",
+  "rollback": "4f9aab40f74dad05177d513d20ae970e0eaeb217",
   "captcha": "turnstile",
   "sitekey": "0x4AAAAAAHFnRtB1lXZWWl5t"
 }
