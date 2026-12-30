@@ -28,9 +28,9 @@ jobs:
           test -z "$(find runtime -type f -links +1 -print -quit)"
           test "$(wc -l <runtime.sha256)" = 34
           test "$(sha256sum runtime.sha256 | cut -d' ' -f1)" = "$(jq -r .manifest_sha256 provenance.json)"
-          test "$(sha256sum runtime.sha256 | cut -d' ' -f1)" = "307f916313385d0ef072f90e140429e4b9024fa3af403e548364a18760ad4ea4"
+          test "$(sha256sum runtime.sha256 | cut -d' ' -f1)" = "fbf7e66f0be8800136f4fee4a69eacf8ecacf9706999bdf1a15ba8a4f60da569"
           test "$(sha256sum .github/workflows/pages.yml | cut -d' ' -f1)" = "$(jq -r .workflow_sha256 provenance.json)"
-          jq -e '.source == "DokfaCoding/Last-War-Progress-Tracker" and .commit == "ad1508bc2ce2a53bc51386b048eefa03c207359d" and .origin == "https://dokfa-tracker.github.io" and .signup == false and .google == true and .accounts == "owner-pilot" and .captcha == "turnstile" and .sitekey == "0x4AAAAAAHFnRtB1lXZWWl5t"' provenance.json >/dev/null
+          jq -e '.source == "DokfaCoding/Last-War-Progress-Tracker" and .commit == "eb9628a6f48284062109f0a9e419972cfe6c068f" and .origin == "https://dokfa-tracker.github.io" and .signup == false and .google == true and .accounts == "owner-pilot" and .captcha == "turnstile" and .sitekey == "0x4AAAAAAHFnRtB1lXZWWl5t"' provenance.json >/dev/null
           cd runtime
           LC_ALL=C find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u ../runtime.sha256 -
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
