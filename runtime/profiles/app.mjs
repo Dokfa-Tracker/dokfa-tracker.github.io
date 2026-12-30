@@ -2,7 +2,7 @@ import {ProfileSync,checkPayload} from './engine.mjs?v=accounts3';
 const $=id=>document.getElementById(id);
 if(self!==top || location.origin!=='https://dokfa-tracker.github.io' ||
  !['/profiles/','/profiles/index.html'].includes(location.pathname) ||
- !window.trackerProfiles?.ownerPilot || window.trackerProfiles.signup!==false || !window.trackerProfiles.key)throw Error('Accounts disabled');
+ !window.trackerProfiles?.standard || window.trackerProfiles.signup!==true || !window.trackerProfiles.key)throw Error('Accounts disabled');
 const {api,base,pages,signup,google}=window.trackerProfiles;
 // Scope the panel itself. This cannot isolate storage from sibling Pages apps.
 if(pages){
@@ -680,7 +680,7 @@ async function emailFlow(action){
   const password=$('password').value;
   $('password').value='';
   if(!address||!$('email').checkValidity()||(!pages&&!/^[a-z0-9.-]+@example\.com$/i.test(address)))throw Error();
-  if(!['login','recover','resumeRecovery'].includes(action))throw Error();
+  if(!['login','signup','resume','recover','resumeRecovery'].includes(action))throw Error();
   if(action==='signup' && [...password].length<8)throw Error('short');
   if(action==='login' && !password)throw Error('invalid');
   if(action==='login'){
@@ -719,7 +719,7 @@ $('code').addEventListener('paste',event=>{
   }
 });
 async function verify(){
-  if(pending!=='recovery')throw Error();
+  if(!['signup','recovery'].includes(pending))throw Error();
   const recovery=pending==='recovery';
   const code=$('code').value,password=$('newPassword').value;
   $('code').value=$('newPassword').value='';
